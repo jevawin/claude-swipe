@@ -659,7 +659,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Setting this explicitly is meant to make the whole frame take mouse and scroll
         // events. Checked by Jamie on screen, 19 Nov 2026 (harness scroll events were dropped).
         panel.ignoresMouseEvents = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        joinAllDesktops(panel)
 
         // The see-through background comes from PanelView (PanelBackground.swift), so the window stays clear.
         panel.contentView = NSHostingView(rootView: PanelView(
@@ -777,6 +777,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         show(on: screen)
     }
 
+    // Puts a window on every desktop. Called on each show, not once: after days of running,
+    // macOS had both windows down as on one desktop only, so swipes on the others showed
+    // nothing (seen 24 Dec 2026; what sets it off is not known). Clearing first matters:
+    // measured the same day, setting the same value again leaves a stuck window stuck.
+    func joinAllDesktops(_ w: NSWindow) {
+        w.collectionBehavior = []
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+    }
+
     func show(on screen: NSScreen) {
         let vf = screen.visibleFrame
         let target = NSRect(x: vf.maxX - width, y: vf.minY, width: width, height: vf.height)
@@ -784,6 +793,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         debugLog("show")
         panel.setFrame(target.offsetBy(dx: width + 20, dy: 0), display: false)
         panel.alphaValue = 0
+        joinAllDesktops(panel)
         panel.orderFrontRegardless()
         panel.makeKey()
         NSAnimationContext.runAnimationGroup({ ctx in
@@ -817,10 +827,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             w.hasShadow = false
             w.ignoresMouseEvents = true
             w.level = panel.level
-            w.collectionBehavior = panel.collectionBehavior
             w.contentView = NSHostingView(rootView: EdgeShadow())
             edgeShadowWindow = w
         }
+        joinAllDesktops(edgeShadowWindow!)
         edgeShadowWindow?.setFrame(frame, display: true)
         edgeShadowWindow?.orderFront(nil)
     }
